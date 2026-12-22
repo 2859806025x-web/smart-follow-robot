@@ -40,6 +40,7 @@
 ## 4. 任务与 Issue
 
 - 新需求/bug 先开 Issue（模板见 `.github/ISSUE_TEMPLATE/`），PR 描述里关联 `Closes #编号`。
+- 遇到并解决的踩坑问题，在 `docs/06-问题日志/` 新建记录（用 `模板.md`）并更新该目录 `README.md` 索引，便于全组复用。
 - 组会前在 `docs/05-软件与联调/项目路线与分工.md` 更新进度和阻塞项。
 - 每次合并前确认没有把 `OBJ/`、`Listings/`、`*.uvguix.*`、`*.uvoptx` 加入暂存区。
 
