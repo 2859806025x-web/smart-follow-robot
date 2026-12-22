@@ -1,0 +1,51 @@
+# Keil MDK build artifacts and user settings
+**/OBJ/*
+!**/OBJ/.gitkeep
+**/Listings/*
+!**/Listings/.gitkeep
+*.o
+*.d
+*.crf
+*.axf
+*.lnp
+*.map
+*.htm
+*.build_log.htm
+*.dep
+*.uvguix.*
+*.uvoptx
+JLinkSettings.ini
+Nu_Link_Driver.ini
+EventRecorderStub.scvd
+*.bak
+*.dbgconf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Qt / GUI build artifacts
+*.pro.user
+Makefile
+Makefile.Debug
+Makefile.Release
+.qmake.cache
+.qmake.stash
+*.obj
+*.pdb
+*.exp
+*.ilk
+*.idb
+*.dll
+*.so
+*.a
+*.exe
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/logo"/>
+    <qresource prefix="/">
+        <file>AI.ico</file>
+    </qresource>
+</RCC>

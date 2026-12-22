@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/">
+        <file>node.png</file>
+        <file>AI.ico</file>
+    </qresource>
+    <qresource prefix="/icons">
+        <file>DWctrler.ico</file>
+        <file>AI.ico</file>
+    </qresource>
+</RCC>
