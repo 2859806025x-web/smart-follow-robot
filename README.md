@@ -108,9 +108,9 @@ git push -u origin feat/你的功能
 
 ## 四、已知坑（务必先看）
 
-1. **PDoA 输出格式**：基站需为 **JSON 模式**（GUI 里选 `JSON格式(上位机)` 或串口发 `AT+USER_CMD=0` 后 `AT+SAVE`）。`AT+USER_CMD=1` 是 HEX 模式，会导致主控收不到 JSON。
-2. **配置/绑定掉电丢失**：`AT+USER_CMD`、`AT+ADDTAG` 不写入 Flash，必须 `AT+SAVE`；GUI“加入标签”代码未自动保存，需手动保存或串口 `AT+ADDTAG=...,0001,64,00` + `AT+SAVE`。
-3. **主控启动不要发 AT**：基线 `PDOA_AT_INIT=0`，避免干扰正在正常运行的基站屏幕/状态。
+1. **PDoA 输出格式**：基站需为 **JSON 模式**（GUI 里选 `JSON格式(上位机)` 或串口发 `AT+USER_CMD=0` 后 `AT+SAVE`，以实际固件/GUI 为准）。HEX 模式只会让主控收不到 JSON，**不会**让基站 OLED 不显示 D/A；“屏上只剩 PDoA”表示没有有效 TWR 测距结果。
+2. **配置/绑定掉电丢失**：`AT+USER_CMD`、`AT+PDOASETCFG`、`AT+ADDTAG` 都不写入 Flash，必须 `AT+SAVE`（保存后节点复位，USB CDC 瞬断）；GUI“加入标签”代码未自动保存。实测 `AT+ADDTAG=0611022660902AF6,2AF6,1,64,0` + `AT+SAVE`；KList 只能存 1 个标签，换标签先 `AT+DELTAG`。掉电后屏只剩 PDOA 时先 `AT+GETKLIST` 判别：空→未保存；非空且标签串口打“加入网络超时或者接收错误”→上电时序问题。
+3. **上电顺序**：先开基站，等 1–2 s 再给标签上电（同时上电时标签抢跑会卡在入网超时循环，屏只剩 PDOA，标签 `AT+RESTART` 约 2 s 恢复）；只有一个总开关时给标签 NRST 并 47 µF 对地或 5 V 延时模块。主控保持 `PDOA_AT_INIT=0` 被动接收，不要在运行中发 `AT+SAVE`，不要用 `AT+RESTORE`。
 4. **端口选错**：UartAssist 必须选 USB-TTL 的 COM 口（调试串口 PA9/PA10），不是基站 USB 口；主控不发 AT 时它本来就不会有基线输出。
 5. **I2C 接线**：驱动板是 `PB10=SCL/PB11=SDA`，不是串口；`i2c=0` 表示没收到 ACK，优先查 SCL/SDA 是否接反、共地、驱动板供电、软件 I2C 引脚是否被改回 UART。
 6. **方向不对**：实测左右相反时改 `FOLLOW_X_SIGN`；前进/后退相反时改 `pwm_l/pwm_r` 负号；改完必须架空复测。
@@ -135,6 +135,6 @@ git push -u origin feat/你的功能
 - [docs/05-软件与联调/固件说明.md](docs/05-软件与联调/固件说明.md)
 - [docs/05-软件与联调/项目路线与分工.md](docs/05-软件与联调/项目路线与分工.md)
 - [docs/05-软件与联调/PDoA配置与协议.md](docs/05-软件与联调/PDoA配置与协议.md)
-- [docs/06-问题日志/README.md](docs/06-问题日志/README.md)（项目日志索引）
+- [docs/06-问题日志/README.md](docs/06-问题日志/README.md)（项目日志索引；含 012 断电后身份/入网故障复盘）
 - [docs/01-立项与汇报/智能跟随运输机器人-申请书.docx](docs/01-立项与汇报/智能跟随运输机器人-申请书.docx)
 - [docs/01-立项与汇报/智能跟随运输机器人项目汇报(8)_修正.pptx](docs/01-立项与汇报/智能跟随运输机器人项目汇报(8)_修正.pptx)
