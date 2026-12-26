@@ -15,6 +15,7 @@
 | 三车编队 | 📋 下一阶段实施方案已定稿 | 三车同构 H743VIT6 + 2D 雷达 + PDOA 基站 + ESP32-C3；跟随/编队不建图，固定站点用轻图/示教路线；见 `docs/03-编队与协同/下一阶段实施方案-V1.0.md` |
 | 视觉 / 语音 / APP / 云端 | ⏸ 本阶段暂停 | 不配置 RK3562/Astra Pro/4G/独立 APP；预留接口，后续单独立项 |
 | 具身智能视觉升级计划 | 📋 计划书 V1.0（讨论稿） | 相机 + NPU + 本地小模型，视觉为主、无激光雷达/SLAM 主线；H743 实时安全层，PDOA/安全传感器兜底；保留 V1.0 保底；见 `docs/03-编队与协同/具身智能视觉搬运车队-学习与实施计划书-V1.0.*` |
+| 重庆市单片机设计大赛（RT-Thread 虚拟化方向） | 📋 方向匹配评估 | 赛题要求 RK3588 上 Ubuntu/Linux + RT-Thread 虚拟化混合部署（6 TOPS NPU）。具身智能视觉方向高度吻合，但实时“小脑”需从外部 H743/FreeRTOS 迁到 RT-Thread 虚拟化侧；H743 仅保留作 IO/旧车兼容/保底。待确认赛题开发板、SDK/BSP、外设分配、截止时间与三车预算；见 `docs/07-进度日志/2026-12-26-自动同步.md` |
 
 基线固件发布包：[firmware/releases/v0.1.0/USART_pdoa_pwm_faster.hex](firmware/releases/v0.1.0/USART_pdoa_pwm_faster.hex)
 
