@@ -1,5 +1,13 @@
 # 版本记录
 
+## 未发布（2026-12-27）— H743VIT6 CubeIDE 构建与烧录、算力板与 YOLO+LLM 讨论
+
+- BORING H743VIT6 移植：Keil 工程已在仓库 `firmware/h743-main`（提交 `694a038`）；桌面 CubeIDE 工程 `SmartFollow_H743` 完成正常版/dryrun 版无界面构建，均 0 错误 0 警告，生成 ELF/HEX/BIN。修复 GCC syscall 桩、`_write` 重定向与启动文件 `ExitRun0Mode` 引用。
+- 烧录阻塞：ST-Link 未检测到探针；Type-C DFU 设备识别为 `DFU in FS Mode`（VID_0483/PID_DF11）但缺少驱动（Code 28）；CubeIDE 仅带 `STM32_Programmer_CLI.exe`。需安装完整 STM32CubeProgrammer（DFU 驱动）或改用 ST-Link/USART1 串口 Bootloader；已记入问题日志 014（状态：排查中）。
+- 视觉算力板讨论：建议 RK3588/RK3588S 级 6 TOPS、8GB 内存起，先 1 块 + 相机做 G0 检测/跟踪基准；赛题要求 RK3588 上 RT-Thread 虚拟化混合部署，外部 H743 仅作 IO/旧车/V1.0 保底。
+- “YOLO + 轻量 LLM”讨论：归类为模块化/分层具身智能（LLM as Planner / tool-augmented embodied agent），建议相机→YOLO+跟踪→结构化 JSON→轻量 LLM 受限动作→确定性状态机与安全层；LLM 放云端/PC 时本地可降至 RK3566/3568 4GB 级，本地 LLM 需更多内存；安全不依赖模型。仅讨论，未改固件。
+- 新增进度日志 `docs/07-进度日志/2026-12-27-自动同步.md`；新增问题记录 `docs/06-问题日志/014-H743-CubeIDE编译与DFU烧录.md`；更新 README 状态表与 CHANGELOG。
+
 ## 未发布（2026-12-26 晚）— RT-Thread 虚拟化赛题方向评估
 
 - 评估重庆市单片机设计大赛“RT-Thread 虚拟化混合部署与具身智能”方向：赛题基于 RK3588（8 核 64 位 + 6 TOPS NPU），要求 Ubuntu/Linux（大脑）与 RT-Thread 实时内核（小脑）通过虚拟化混合部署，必须使用 RT-Thread 虚拟化方案开发完整行业应用案例。

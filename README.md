@@ -16,6 +16,8 @@
 | 视觉 / 语音 / APP / 云端 | ⏸ 本阶段暂停 | 不配置 RK3562/Astra Pro/4G/独立 APP；预留接口，后续单独立项 |
 | 具身智能视觉升级计划 | 📋 计划书 V1.0（讨论稿） | 相机 + NPU + 本地小模型，视觉为主、无激光雷达/SLAM 主线；H743 实时安全层，PDOA/安全传感器兜底；保留 V1.0 保底；见 `docs/03-编队与协同/具身智能视觉搬运车队-学习与实施计划书-V1.0.*` |
 | 重庆市单片机设计大赛（RT-Thread 虚拟化方向） | 📋 方向匹配评估 | 赛题要求 RK3588 上 Ubuntu/Linux + RT-Thread 虚拟化混合部署（6 TOPS NPU）。具身智能视觉方向高度吻合，但实时“小脑”需从外部 H743/FreeRTOS 迁到 RT-Thread 虚拟化侧；H743 仅保留作 IO/旧车兼容/保底。待确认赛题开发板、SDK/BSP、外设分配、截止时间与三车预算；见 `docs/07-进度日志/2026-12-26-自动同步.md` |
+| H743VIT6 主控移植（BORING 板） | 🛠 编译通过、待烧录 | C8T6 跟随固件已移植到 H743VIT6（仓库 `firmware/h743-main` 为 Keil 版，提交 `694a038`）；桌面 CubeIDE 工程 `C:\Users\wzx\Desktop\zzz\SmartFollow_H743` 已无错误构建正常版/dryrun 版并生成 HEX。烧录受 ST-Link 未识别/Type-C DFU 驱动缺失（Code 28）阻塞；引脚 PDoA USART2 PA2/PA3、调试 USART1 PA9/PA10、电机软件 I2C PA0/PA1；见 `docs/07-进度日志/2026-12-27-自动同步.md` 与问题 014 |
+| 视觉算力板选型 | 📋 讨论稿 | 建议 RK3588/RK3588S 级 6 TOPS、8GB 起（Orange Pi 5 / LubanCat-4 / Orange Pi 5 Plus 等）；先买 1 块 + 相机做 G0 检测/跟踪基准，通过后再扩展三车；赛题 RT-Thread 虚拟化方向优先按 RK3588 官方平台确认 |
 
 基线固件发布包：[firmware/releases/v0.1.0/USART_pdoa_pwm_faster.hex](firmware/releases/v0.1.0/USART_pdoa_pwm_faster.hex)
 
