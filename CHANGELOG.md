@@ -7,6 +7,7 @@
 - 视觉算力板讨论：建议 RK3588/RK3588S 级 6 TOPS、8GB 内存起，先 1 块 + 相机做 G0 检测/跟踪基准；赛题要求 RK3588 上 RT-Thread 虚拟化混合部署，外部 H743 仅作 IO/旧车/V1.0 保底。
 - “YOLO + 轻量 LLM”讨论：归类为模块化/分层具身智能（LLM as Planner / tool-augmented embodied agent），建议相机→YOLO+跟踪→结构化 JSON→轻量 LLM 受限动作→确定性状态机与安全层；LLM 放云端/PC 时本地可降至 RK3566/3568 4GB 级，本地 LLM 需更多内存；安全不依赖模型。仅讨论，未改固件。
 - 新增进度日志 `docs/07-进度日志/2026-12-27-自动同步.md`；新增问题记录 `docs/06-问题日志/014-H743-CubeIDE编译与DFU烧录.md`；更新 README 状态表与 CHANGELOG。
+- 同日晚间补记 PDoA 进展：新基站 AT 配置走 TTL 口；双基站由 USB-TTL VCC 供电导致只显示 PDOA，改独立 5V、USB-TTL 只接 RXD/GND、共地后恢复；两车同标签台架出现后车倒退/间距保持不住，确定 PDOA 仅做单车跟随，多车灵活切换（同一时刻一台跟随）待实现，多车编队改用 ESP-NOW/路径协同。新增问题 015。
 
 ## 未发布（2026-12-26 晚）— RT-Thread 虚拟化赛题方向评估
 
