@@ -1,5 +1,12 @@
 # 版本记录
 
+## 未发布（2026-12-28）— H743 UART7 桥接与 ESP32-S3 联调
+
+- H743VIT6 测试固件已烧录运行（USART1 调试口可见 `ESP_TX PING` 与 `D=...`）；UART7 接收由主循环轮询改为中断+256 字节环形缓冲，新增 `UART7_IRQHandler`、NVIC、错误回调（`HAL_UART_AbortReceive` + 清 ORE + 重挂），修复 115200 下阻塞 printf/TX 导致的丢字节和错误后 `BUSY_RX` 无法重挂；STM32CubeIDE 1.13.2 编译 0 errors 0 warnings，HEX 为 2026-12-28 20:24 版本。
+- 两块 ESP32-S3（YD-ESP32-S3 与 7.硬件资料/5.源码合集对应板，均为 ESP32-S3-WROOM-1）完成 ESP-NOW 两车收发与透明 UART 桥接测试：H743 UART7 PE8=TX/PE7=RX，S3 UART1 GPIO17=TX/GPIO18=RX，115200 8N1、共地；`H743_PING\r\n` 为 11 字节。日志可见 `[TX] UART->ESP 11 bytes` / `[BRIDGE] RX 11 bytes`；左侧 H743 `rx` 每秒 +11，右侧 H743 曾在 1196（11×108+8）停住、重烧 20:24 版后显示 0，仍在排查（问题 017）。
+- ESP32-C3 经典款（CH343、4MB Flash、GPIO4/5、无 PSRAM）与两块 S3 可作为 ESP-NOW 通信节点混用，但 S3/C3 需分别编译；C3 不做视觉主算力。
+- 新增进度日志 `docs/07-进度日志/2026-12-28-自动同步.md`，问题日志 016、017，更新问题/进度索引、README 状态表与 CHANGELOG；本次文档同步不改动固件源码。
+
 ## 未发布（2026-12-28）— H743VIT6 CubeIDE 跟随工程同步到仓库
 
 - 新增 `firmware/h743-cubeide/`：同步桌面实际使用的 CubeIDE 工程 `SmartFollow_H743`（`.project`/`.cproject`/`.settings`、`Core`、`Components`、`Drivers`、`STM32H743VITX_FLASH.ld`、`SmartFollow_H743.ioc`）。Keil 版仍保留在 `firmware/h743-main/`。

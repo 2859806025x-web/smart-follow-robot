@@ -30,6 +30,8 @@
 | [013](013-基站AT配置必须走TTL口.md) | 2026-12-27 | 新基站 AT 配置走错 USB 口，配置不生效/断电丢失；配置必须走 TTL 口 | 已解决 | 基站 TTL（UART1/TX1/RX1）、USB-TTL、SSCCOM |
 | [014](014-H743-CubeIDE编译与DFU烧录.md) | 2026-12-27 | H743 CubeIDE 编译通过但无法烧录：ST-Link 未识别、Type-C DFU 缺驱动（Code 28） | 排查中 | BORING H743VIT6、CubeIDE 1.13.2、STM32CubeProgrammer |
 | [015](015-基站USB-TTL供电不足导致只显示PDOA.md) | 2026-12-27 | 双基站同时只显示 PDOA：基站由 USB-TTL VCC 供电，电流不足；独立 5V+共地后恢复 | 已解决 | BU04-Kit、USB-TTL、双基站单标签台架 |
+| [016](016-H743-UART7接收丢字节与错误恢复.md) | 2026-12-28 | H743 UART7 轮询接收丢字节 → 中断+环形缓冲；错误回调 BUSY_RX 无法重挂 → AbortReceive 后重挂 | 验证中 | `Core/Src/usart.c`、`Core/Src/stm32h7xx_it.c`、`Components/BSP/BSP_USART.c`、`Core/Src/main.c` |
+| [017](017-ESP32-S3-ESP-NOW-UART桥接联调.md) | 2026-12-28 | 两块 ESP32-S3 ESP-NOW/UART7 桥接：左侧方向已通，右侧 H743 rx 仍异常 | 排查中 | `firmware/esp32/espnow_uart_bridge/`（未入库）、H743 UART7、ESP32-S3 |
 
 ## 新增一条记录
 
