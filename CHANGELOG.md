@@ -1,5 +1,11 @@
 # 版本记录
 
+## 未发布（2026-12-28）— H743VIT6 CubeIDE 跟随工程同步到仓库
+
+- 新增 `firmware/h743-cubeide/`：同步桌面实际使用的 CubeIDE 工程 `SmartFollow_H743`（`.project`/`.cproject`/`.settings`、`Core`、`Components`、`Drivers`、`STM32H743VITX_FLASH.ld`、`SmartFollow_H743.ioc`）。Keil 版仍保留在 `firmware/h743-main/`。
+- 随工程归档固件：`SmartFollow_H743.hex`（2026-12-27 跟随正常版）、`SmartFollow_H743_dryrun.hex`（跟随 dryrun 版）、`SmartFollow_H743_uart7test.hex/.bin`（2026-12-28 ESP32 UART7 联调测试版，`ESP_LINK_TEST=1`、`FOLLOW_DRY_RUN=1`）。
+- 当前源码 `main.c` 默认处于 UART7 联调配置；重新编译跟随版需设 `ESP_LINK_TEST=0`、`FOLLOW_DRY_RUN=0`。UART7 引脚确认：H743 PE8=TX→ESP32 IO18(RX)，PE7=RX←ESP32 IO17(TX)。
+
 ## 未发布（2026-12-27）— H743VIT6 CubeIDE 构建与烧录、算力板与 YOLO+LLM 讨论
 
 - BORING H743VIT6 移植：Keil 工程已在仓库 `firmware/h743-main`（提交 `694a038`）；桌面 CubeIDE 工程 `SmartFollow_H743` 完成正常版/dryrun 版无界面构建，均 0 错误 0 警告，生成 ELF/HEX/BIN。修复 GCC syscall 桩、`_write` 重定向与启动文件 `ExitRun0Mode` 引用。
