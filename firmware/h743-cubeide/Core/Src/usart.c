@@ -4,6 +4,47 @@ UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart2;
 UART_HandleTypeDef huart7;
 
+#define UART7_RX_RING_SIZE 256U
+static uint8_t uart7_rx_byte;
+static uint8_t uart7_rx_ring[UART7_RX_RING_SIZE];
+static volatile uint16_t uart7_rx_head;
+static volatile uint16_t uart7_rx_tail;
+static volatile uint32_t uart7_rx_total;
+
+void UART7_RxStart(void)
+{
+  uart7_rx_head = 0U;
+  uart7_rx_tail = 0U;
+  uart7_rx_total = 0U;
+  (void)HAL_UART_Receive_IT(&huart7, &uart7_rx_byte, 1U);
+}
+
+void UART7_RxCpltHandler(void)
+{
+  uint16_t next = (uint16_t)((uart7_rx_head + 1U) % UART7_RX_RING_SIZE);
+  if (next != uart7_rx_tail)
+  {
+    uart7_rx_ring[uart7_rx_head] = uart7_rx_byte;
+    uart7_rx_head = next;
+  }
+  uart7_rx_total++;
+  (void)HAL_UART_Receive_IT(&huart7, &uart7_rx_byte, 1U);
+}
+
+void UART7_ErrorHandler(void)
+{
+  /* HAL may invoke the error callback while RxState is still BUSY_RX.
+     Abort the current IT reception first so HAL_UART_Receive_IT can arm again. */
+  (void)HAL_UART_AbortReceive(&huart7);
+  __HAL_UART_CLEAR_OREFLAG(&huart7);
+  (void)HAL_UART_Receive_IT(&huart7, &uart7_rx_byte, 1U);
+}
+
+uint32_t UART7_GetRxCount(void)
+{
+  return uart7_rx_total;
+}
+
 void MX_USART1_UART_Init(void)
 {
   huart1.Instance = USART1;
@@ -132,6 +173,9 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
     GPIO_InitStruct.Alternate = GPIO_AF7_UART7;
     HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
+    HAL_NVIC_SetPriority(UART7_IRQn, 2, 0);
+    HAL_NVIC_EnableIRQ(UART7_IRQn);
   }
 }
 

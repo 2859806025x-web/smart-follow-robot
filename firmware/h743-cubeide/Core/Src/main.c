@@ -44,8 +44,6 @@ int main(void)
     follow_cmd_t cmd;
 #if ESP_LINK_TEST
     uint32_t last_esp_ping = 0;
-    uint8_t esp_rx;
-    uint32_t esp_rx_count = 0;
 #endif
 #if !FOLLOW_DRY_RUN
     int16_t pwm_l, pwm_r;
@@ -93,6 +91,7 @@ int main(void)
 
     last_ctrl = HAL_GetTick();
 #if ESP_LINK_TEST
+    UART7_RxStart();
     last_esp_ping = last_ctrl;
 #endif
 
@@ -101,20 +100,15 @@ int main(void)
         PDOA_Poll();
 
 #if ESP_LINK_TEST
-        /* Drain every received byte before doing any blocking TX/printf.
-           Do not echo here: the previous echo + blocking printf caused UART7
-           RX overrun and garbled partial frames. */
-        while (HAL_UART_Receive(&huart7, &esp_rx, 1, 0) == HAL_OK)
-        {
-            esp_rx_count++;
-        }
+        /* UART7 RX is interrupt-driven into a ring buffer so blocking printf
+           and TX never drop incoming bytes. */
         now = HAL_GetTick();
         if ((uint32_t)(now - last_esp_ping) >= 1000U)
         {
             last_esp_ping = now;
             HAL_UART_Transmit(&huart7, (uint8_t *)"H743_PING\r\n",
                               (uint16_t)(sizeof("H743_PING\r\n") - 1U), 20);
-            printf("ESP_TX PING rx=%lu\r\n", (unsigned long)esp_rx_count);
+            printf("ESP_TX PING rx=%lu\r\n", (unsigned long)UART7_GetRxCount());
         }
 #endif
 

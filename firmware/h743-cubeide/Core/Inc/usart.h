@@ -15,6 +15,11 @@ void MX_USART1_UART_Init(void);
 void MX_USART2_UART_Init(void);
 void MX_UART7_UART_Init(void);
 
+void UART7_RxStart(void);
+void UART7_RxCpltHandler(void);
+void UART7_ErrorHandler(void);
+uint32_t UART7_GetRxCount(void);
+
 #ifdef __cplusplus
 }
 #endif

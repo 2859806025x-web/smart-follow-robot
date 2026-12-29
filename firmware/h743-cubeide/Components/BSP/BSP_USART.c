@@ -11,6 +11,7 @@
 
 #include "BSP_USART.h"
 #include "bsp_pdoa.h"
+#include "usart.h"
 
 /* Echo timeout: long enough for the slowest configured baud rate */
 #define BSP_USART_TX_TIMEOUT_MS   1000U
@@ -71,5 +72,17 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
   else if (huart->Instance == USART2)
   {
     PDOA_RxCpltCallback(huart);
+  }
+  else if (huart->Instance == UART7)
+  {
+    UART7_RxCpltHandler();
+  }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+  if (huart->Instance == UART7)
+  {
+    UART7_ErrorHandler();
   }
 }
