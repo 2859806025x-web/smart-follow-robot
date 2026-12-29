@@ -27,7 +27,7 @@
 smart-follow-robot/
 ├─ docs/
 │  ├─ 01-立项与汇报/        项目申请书、汇报 PPT
-│  ├─ 02-技术方案/          技术方案相关（预留）
+│  ├─ 02-技术方案/          技术方案、技术框图、三维拆解页、参考图（跟随机器人资料总汇 / 路锥机器人）
 │  ├─ 03-编队与协同/        方案 A/B、单页对比、通信方案、v2 状态机说明
 │  ├─ 04-硬件与接线/        台架联调指南、被动版说明
 │  ├─ 05-软件与联调/        硬件架构、固件说明等
@@ -39,7 +39,10 @@ smart-follow-robot/
 │  ├─ experimental/         实验版本（安全状态机 + 串口遥控）
 │  ├─ driver-board/         F103RCT6 驱动板固件与协议说明
 │  ├─ pdoa/                 BU03/BU04 参考固件（慎刷）
-│  └─ releases/             发布 hex
+│  ├─ pdoa-integration/     PDoA 接入说明、抓包脚本与 STM32 示例
+│  ├─ esp32/                ESP32-S3 ESP-NOW 桥接固件（leader/follower/two_s3/uart_bridge）
+│  ├─ archive/              历史 Keil 工程压缩包
+│  └─ releases/             发布 hex（c8t6-dev 为实验历史，v0.1.0 为基线）
 ├─ tools/
 │  ├─ docs-build/           方案书生成脚本（python-docx）
 │  └─ pdoa-gui/             PDoA 官方上位机源码（只读参考）

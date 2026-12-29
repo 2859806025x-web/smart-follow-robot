@@ -1,5 +1,12 @@
 # 版本记录
 
+## 未发布（2026-12-29）— 本会话工程资料归档同步
+
+- 归档同步 docs/02-技术方案（跟随机器人资料总汇 V0.2 docx/pdf、旧版 V0.1、4 张技术框图、三维拆解页、交付包 zip、STEP 模型清单、参考图、路锥机器人技术框图）、docs/01-立项与汇报（采购清单、项目梳理与周度分工、模板、旧版申报书）、docs/05-软件与联调/参考协议（BU03/BU04 协议与教程）。
+- 新增 firmware/pdoa-integration（接入说明、抓包脚本、STM32 示例）、firmware/releases/c8t6-dev（本轮实验 hex 按哈希去重）、firmware/h743-cubeide/history（UART7 历史构建）、firmware/archive（Keil 工程压缩包）、firmware/esp32（ESP-NOW 联调固件）。
+- 更新 tools/docs-build 方案书生成脚本 9 个；新增进度日志 docs/07-进度日志/2026-12-29-同步归档.md，更新 README 结构与日志索引。
+- 记忆导出与调试裁剪图属隐私/过程资料，未入库。
+
 ## 未发布（2026-12-28）— H743 UART7 桥接与 ESP32-S3 联调
 
 - H743VIT6 测试固件已烧录运行（USART1 调试口可见 `ESP_TX PING` 与 `D=...`）；UART7 接收由主循环轮询改为中断+256 字节环形缓冲，新增 `UART7_IRQHandler`、NVIC、错误回调（`HAL_UART_AbortReceive` + 清 ORE + 重挂），修复 115200 下阻塞 printf/TX 导致的丢字节和错误后 `BUSY_RX` 无法重挂；STM32CubeIDE 1.13.2 编译 0 errors 0 warnings，HEX 为 2026-12-28 20:24 版本。
