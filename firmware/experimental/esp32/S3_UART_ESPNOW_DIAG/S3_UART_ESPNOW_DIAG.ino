@@ -1,0 +1,199 @@
+/*
+ * SmartFollow H743 <-> ESP32-S3, 20Hz diagnostic transparent bridge.
+ * Both S3s: identical sketch, channel 1, broadcast, same RawFrame wire format.
+ * H743 PE8 TX -> S3 GPIO5 RX; S3 GPIO4 TX -> H743 PE7 RX; common GND.
+ * Motor power OFF for bench tests. Keep both H7 on UART7_20Hz_V2.
+ * P counters only recognize exact Pxxxxxxxx\r\n packets. Other raw data is
+ * still forwarded; "other" counts packets unsuitable for sequence comparison.
+ * Do not reboot either board during a measurement window.
+ */
+#include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+#include <esp_mac.h>
+#include <esp_idf_version.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
+
+static constexpr uint8_t CHANNEL = 1;
+static constexpr int LINK_RX = 5, LINK_TX = 4;
+static constexpr size_t MAX_PAYLOAD = 128;
+static const uint8_t DEST[6] = {0xff,0xff,0xff,0xff,0xff,0xff};
+struct __attribute__((packed)) RawFrame {
+  uint8_t type, len;
+  uint8_t data[MAX_PAYLOAD];
+  uint16_t crc;
+};
+static_assert(sizeof(RawFrame) == 132, "RawFrame wire format changed");
+struct SeqStats {
+  uint32_t n, gap, back, other, last;
+  bool have;
+};
+struct RadioStats {
+  SeqStats seq;
+  uint32_t cbok, cbfail, rx, sizebad, crcbad, typebad, qdrop;
+  int32_t rssi;
+  uint8_t peer[6];
+};
+static portMUX_TYPE radioMux = portMUX_INITIALIZER_UNLOCKED;
+static RadioStats radio = {};
+static SeqStats input = {}, output = {};
+static uint32_t inBytes, outBytes, sendOK, sendFail, uartShort;
+static uint32_t lastRxMs, reportMs, previousIn, previousAir, previousOut;
+static esp_err_t lastSendErr = ESP_OK;
+static HardwareSerial EspLink(1);
+static QueueHandle_t rxQueue;
+static uint8_t txBuf[MAX_PAYLOAD];
+static size_t txLen;
+static bool ready;
+
+static uint16_t crc16(const uint8_t *data, size_t len) {
+  uint16_t crc = 0xffff;
+  for (size_t i=0; i<len; ++i) {
+    crc ^= (uint16_t)data[i] << 8;
+    for (unsigned b=0; b<8; ++b)
+      crc = crc & 0x8000 ? (uint16_t)((crc<<1)^0x1021) : (uint16_t)(crc<<1);
+  }
+  return crc;
+}
+static void countSeq(SeqStats &s, const uint8_t *p, size_t n) {
+  if(n!=11 || p[0]!='P' || p[9]!='\r' || p[10]!='\n') { ++s.other; return; }
+  uint32_t v=0;
+  for (int i=1; i<=8; ++i) {
+    unsigned h;
+    if(p[i]>='0' && p[i]<='9') h=p[i]-'0';
+    else if(p[i]>='A' && p[i]<='F') h=p[i]-'A'+10;
+    else { ++s.other; return; }
+    v=(v<<4)|h;
+  }
+  if(s.have) {
+    uint32_t d=v-s.last;
+    if(d==0 || d>=0x80000000u) ++s.back;
+    else s.gap += d-1;
+  }
+  s.last=v; s.have=true; ++s.n;
+}
+static void sendBuffered() {
+  if(!txLen) return;
+  RawFrame f={};
+  f.type=0x10; f.len=(uint8_t)txLen;
+  memcpy(f.data,txBuf,txLen);
+  countSeq(input, f.data, f.len);
+  f.crc=crc16((const uint8_t*)&f,sizeof(f));
+  esp_err_t r=esp_now_send(DEST,(const uint8_t*)&f,sizeof(f));
+  if(r==ESP_OK) ++sendOK;
+  else { ++sendFail; lastSendErr=r; }
+  txLen=0;
+}
+
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5,5,0)
+static void onSent(const esp_now_send_info_t *, esp_now_send_status_t status) {
+#else
+static void onSent(const uint8_t *, esp_now_send_status_t status) {
+#endif
+  portENTER_CRITICAL(&radioMux);
+  if(status==ESP_NOW_SEND_SUCCESS) ++radio.cbok; else ++radio.cbfail;
+  portEXIT_CRITICAL(&radioMux);
+}
+
+#if ESP_IDF_VERSION_MAJOR >= 5
+static void onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  const uint8_t *src=info ? info->src_addr : nullptr;
+  int32_t rssi=(info && info->rx_ctrl) ? info->rx_ctrl->rssi : 0;
+#else
+static void onReceive(const uint8_t *src, const uint8_t *data, int len) {
+  int32_t rssi=0; // unavailable via this callback on IDF4
+#endif
+  if(len!=(int)sizeof(RawFrame)) {
+    portENTER_CRITICAL(&radioMux); ++radio.sizebad; portEXIT_CRITICAL(&radioMux); return;
+  }
+  RawFrame f;
+  memcpy(&f,data,sizeof(f));
+  uint16_t got=f.crc; f.crc=0;
+  if(crc16((const uint8_t*)&f,sizeof(f))!=got) {
+    portENTER_CRITICAL(&radioMux); ++radio.crcbad; portEXIT_CRITICAL(&radioMux); return;
+  }
+  if(f.type!=0x10 || f.len==0 || f.len>MAX_PAYLOAD) {
+    portENTER_CRITICAL(&radioMux); ++radio.typebad; portEXIT_CRITICAL(&radioMux); return;
+  }
+  portENTER_CRITICAL(&radioMux);
+  ++radio.rx; radio.rssi=rssi;
+  if(src) memcpy(radio.peer,src,6);
+  countSeq(radio.seq,f.data,f.len);
+  portEXIT_CRITICAL(&radioMux);
+  // Wi-Fi callback runs in task context. Never block on UART or USB here.
+  if(xQueueSend(rxQueue,&f,0)!=pdTRUE) {
+    portENTER_CRITICAL(&radioMux); ++radio.qdrop; portEXIT_CRITICAL(&radioMux);
+  }
+}
+
+static bool check(const char *name,esp_err_t r) {
+  if(r==ESP_OK) return true;
+  Serial.printf("[ERR] %s: %s (%d)\n",name,esp_err_to_name(r),(int)r);
+  return false;
+}
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  Serial.println("\n[BOOT] S3 ESP-NOW BRIDGE DIAG v1 (broadcast)");
+  EspLink.setRxBufferSize(1024);
+  EspLink.begin(115200,SERIAL_8N1,LINK_RX,LINK_TX);
+  rxQueue=xQueueCreate(32,sizeof(RawFrame));
+  if(!rxQueue) { Serial.println("[ERR] rxQueue allocation failed"); return; }
+  if(!WiFi.mode(WIFI_STA)) { Serial.println("[ERR] WiFi.mode failed"); return; }
+  WiFi.disconnect();
+  if(!check("power-save",esp_wifi_set_ps(WIFI_PS_NONE))) return;
+  if(!check("channel",esp_wifi_set_channel(CHANNEL,WIFI_SECOND_CHAN_NONE))) return;
+  uint8_t mac[6]={};
+  if(!check("MAC",esp_read_mac(mac,ESP_MAC_WIFI_STA))) return;
+  Serial.printf("[BOOT] MAC %02X:%02X:%02X:%02X:%02X:%02X channel=%u UART1 TX=%d RX=%d\n",
+    mac[0],mac[1],mac[2],mac[3],mac[4],mac[5],CHANNEL,LINK_TX,LINK_RX);
+  if(!check("init",esp_now_init())) return;
+  if(!check("recv-cb",esp_now_register_recv_cb(onReceive))) return;
+  if(!check("send-cb",esp_now_register_send_cb(onSent))) return;
+  esp_now_peer_info_t peer={};
+  memcpy(peer.peer_addr,DEST,6);
+  peer.channel=CHANNEL; peer.ifidx=WIFI_IF_STA; peer.encrypt=false;
+  if(!check("add-peer",esp_now_add_peer(&peer))) return;
+  reportMs=millis();
+  ready=true;
+  Serial.println("[BOOT] ESP-NOW ready");
+}
+void loop() {
+  if(!ready) { delay(500); return; }
+  for(unsigned i=0; i<512 && EspLink.available(); ++i) {
+    int c=EspLink.read(); if(c<0) break;
+    ++inBytes; lastRxMs=millis();
+    txBuf[txLen++]=(uint8_t)c;
+    if(c=='\n' || txLen==MAX_PAYLOAD) sendBuffered();
+  }
+  if(txLen && (uint32_t)(millis()-lastRxMs)>5) sendBuffered();
+  RawFrame f;
+  for(unsigned i=0; i<32 && xQueueReceive(rxQueue,&f,0)==pdTRUE; ++i) {
+    size_t written=EspLink.write(f.data,f.len);
+    outBytes+=(uint32_t)written;
+    if(written==f.len) countSeq(output,f.data,f.len);
+    else ++uartShort;
+  }
+  uint32_t now=millis();
+  if((uint32_t)(now-reportMs)>=1000) {
+    RadioStats r;
+    portENTER_CRITICAL(&radioMux); r=radio; portEXIT_CRITICAL(&radioMux);
+    Serial.printf("[IN] n=%lu fps=%lu gap=%lu back=%lu other=%lu bytes=%lu sendOK=%lu sendFail=%lu lastErr=%d cbOK=%lu cbFail=%lu\n",
+      (unsigned long)input.n,(unsigned long)(input.n-previousIn),(unsigned long)input.gap,
+      (unsigned long)input.back,(unsigned long)input.other,(unsigned long)inBytes,
+      (unsigned long)sendOK,(unsigned long)sendFail,(int)lastSendErr,
+      (unsigned long)r.cbok,(unsigned long)r.cbfail);
+    Serial.printf("[AIR] n=%lu fps=%lu gap=%lu back=%lu other=%lu packets=%lu sizeBad=%lu crcBad=%lu typeBad=%lu qDrop=%lu rssi=%ld peer=%02X:%02X:%02X:%02X:%02X:%02X\n",
+      (unsigned long)r.seq.n,(unsigned long)(r.seq.n-previousAir),(unsigned long)r.seq.gap,
+      (unsigned long)r.seq.back,(unsigned long)r.seq.other,(unsigned long)r.rx,
+      (unsigned long)r.sizebad,(unsigned long)r.crcbad,(unsigned long)r.typebad,
+      (unsigned long)r.qdrop,(long)r.rssi,r.peer[0],r.peer[1],r.peer[2],r.peer[3],r.peer[4],r.peer[5]);
+    Serial.printf("[OUT] n=%lu fps=%lu gap=%lu back=%lu other=%lu bytes=%lu short=%lu queue=%u interval=%lu\n",
+      (unsigned long)output.n,(unsigned long)(output.n-previousOut),(unsigned long)output.gap,
+      (unsigned long)output.back,(unsigned long)output.other,(unsigned long)outBytes,
+      (unsigned long)uartShort,(unsigned)uxQueueMessagesWaiting(rxQueue),(unsigned long)(now-reportMs));
+    previousIn=input.n; previousAir=r.seq.n; previousOut=output.n; reportMs=now;
+  }
+  delay(1);
+}
